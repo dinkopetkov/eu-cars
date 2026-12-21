@@ -1,0 +1,20 @@
+{
+  "name": "Автотърсач – коли в цяла Европа",
+  "short_name": "Автотърсач",
+  "description": "Едно търсене във всички сайтове за коли в ЕС и Швейцария.",
+  "lang": "bg",
+  "start_url": "./#search",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2447ff",
+  "theme_color": "#2447ff",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Запазени търсения", "url": "./#saved", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
