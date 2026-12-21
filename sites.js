@@ -69,16 +69,25 @@ const as24 = (dom, cy, prefix = '') => q => {
     sort: 'age', desc: 1, ustate: 'N,U' }) };
 };
 
+// Кодове на модели в mobile.de (ms=марка;модел). mobile.de не се отваря от нашия сървър,
+// затова кодовете се добавят ръчно от адреси, изпратени от потребителя.
+const MOBILE_DE_MODELS = {
+  toyota: { sienna: 30 },
+};
+
 const mobileDe = q => {
   const id = MOBILE_DE[slug(q.make)];
   if (q.make && !id) return web('mobile.de')(q);
+  const mt = MOBILE_DE_MODELS[slug(q.make)] || {}, fam = q.model ? familyOf(q.make, q.model) : '';
+  let mid = q.model ? mt[slug(q.model)] : undefined, note = '';
+  if (q.model && mid == null && fam && mt[slug(fam)] != null) { mid = mt[slug(fam)]; note = `Сайтът филтрира само по ${fam} — уточнете ${q.model} в сайта`; }
   const F = { petrol: 'PETROL', diesel: 'DIESEL', electric: 'ELECTRICITY', hybrid: 'HYBRID', hybrid_d: 'HYBRID_DIESEL', phev: 'HYBRID', lpg: 'LPG', cng: 'CNG', hydrogen: 'HYDROGENIUM' };
   const G = { manual: 'MANUAL_GEAR', auto: 'AUTOMATIC_GEAR' };
   const r = (a, b) => (a || b) ? `${a || ''}:${b || ''}` : '';
-  const got = [id && 'марка', (q.yFrom || q.yTo) && 'година', (q.pFrom || q.pTo) && 'цена',
+  const got = [id && 'марка', mid != null && 'модел', (q.yFrom || q.yTo) && 'година', (q.pFrom || q.pTo) && 'цена',
     q.kmTo && 'км', q.fuel.length && 'гориво', q.gear && 'скорости'].filter(Boolean);
-  return { got, url: url('https://suchen.mobile.de/fahrzeuge/search.html', {
-    isSearchRequest: 'true', s: 'Car', vc: 'Car', ms: id ? `${id};;;` : '',
+  return { got, note, url: url('https://suchen.mobile.de/fahrzeuge/search.html', {
+    isSearchRequest: 'true', s: 'Car', vc: 'Car', ms: id ? (mid != null ? `${id};${mid}` : `${id};;;`) : '',
     fr: r(q.yFrom, q.yTo), p: r(q.pFrom, q.pTo), ml: q.kmTo ? `:${q.kmTo}` : '',
     ft: [...new Set(q.fuel.map(f => F[f]).filter(Boolean))], tr: G[q.gear], sb: 'doc', od: 'down' }) };
 };
