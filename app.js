@@ -4,6 +4,26 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nf = { format: v => new Intl.NumberFormat(LANG).format(v) };
 const fl = v => t(v); // име на гориво
+// Търсене без значение от диакритика, главни букви, интервали, тирета и точки: „skoda“ → „Škoda“, „crv“ → „CR-V“.
+// Връща сгънатия текст и за всеки негов знак позицията в оригинала (за осветяване на съвпадението).
+const SPECIAL = { 'ø': 'o', 'ł': 'l', 'đ': 'd', 'ð': 'd', 'þ': 'th', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss', 'ı': 'i', 'ħ': 'h' };
+const foldMap = s => {
+  let f = ''; const idx = [];
+  [...String(s ?? '')].forEach((ch, i) => {
+    const lc = ch.toLowerCase();
+    const r = SPECIAL[lc] ?? lc.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s\-.'’_/]/g, '');
+    for (const c of r) { f += c; idx.push(i); }
+  });
+  return { f, idx };
+};
+const fold = s => foldMap(s).f;
+const fmatch = (label, q) => { // → [начало, край] в оригинала или null
+  if (!q) return null;
+  const chars = [...label], { f, idx } = foldMap(label), k = f.indexOf(q);
+  if (k < 0) return null;
+  const a = idx[k], b = idx[k + q.length - 1] + 1;
+  return [chars.slice(0, a).join('').length, chars.slice(0, b).join('').length];
+};
 // Горива и задвижвания. ok: с кои други може да се съчетае в една кола.
 const FUELS = [
   { v: 'petrol', ok: ['lpg', 'cng', 'hybrid', 'phev'], i: '<path d="M5 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20h12M7 8h6M15 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V8l-3-3"/>' },
@@ -74,12 +94,12 @@ function Combo(host, cfg) {
     bx.hidden = !v; host.classList.toggle('has', !!v); if (fire) changed(field);
   };
   const draw = () => {
-    const tq = typed ? inp.value.trim().toLowerCase() : '';
-    shown = cfg.opts().filter(o => !tq || o.l.toLowerCase().includes(tq) || (cfg.num && o.v.startsWith(tq.replace(/\D/g, ''))));
+    const raw = typed ? inp.value.trim() : '', tq = fold(raw);
+    shown = cfg.opts().filter(o => !tq || fold(o.l).includes(tq) || (cfg.num && o.v.startsWith(raw.replace(/\D/g, ''))));
     if (act >= shown.length) act = shown.length - 1;
     box.innerHTML = shown.length ? shown.map((o, i) => {
-      const l = esc(o.l), k = tq && !cfg.num ? o.l.toLowerCase().indexOf(tq) : -1;
-      const hl = k >= 0 ? esc(o.l.slice(0, k)) + '<mark>' + esc(o.l.slice(k, k + tq.length)) + '</mark>' + esc(o.l.slice(k + tq.length)) : l;
+      const m = tq && !cfg.num ? fmatch(o.l, tq) : null;
+      const hl = m ? esc(o.l.slice(0, m[0])) + '<mark>' + esc(o.l.slice(m[0], m[1])) + '</mark>' + esc(o.l.slice(m[1])) : esc(o.l);
       return `<div class="opt${o.sub ? ' vr' : ''}${i === act ? ' act' : ''}" role="option" data-i="${i}" aria-selected="${o.v === state.q[field]}"><span>${hl}</span>${o.n ? `<small>${esc(t('nVar', { n: o.n }))}</small>` : ''}</div>`;
     }).join('') : `<div class="opt-none">${esc(t(cfg.free ? 'noListFree' : 'noMatch'))}</div>`;
     box.querySelector('.act')?.scrollIntoView({ block: 'nearest' });
@@ -97,7 +117,7 @@ function Combo(host, cfg) {
     pop.hidden = true; host.classList.remove('open'); inp.setAttribute('aria-expanded', 'false');
     if (typed) { // приемаме написаното
       const raw = inp.value.trim();
-      const hit = cfg.opts().find(o => o.l.toLowerCase() === raw.toLowerCase());
+      const hit = raw && (cfg.opts().find(o => o.l.toLowerCase() === raw.toLowerCase()) || cfg.opts().find(o => o.v && fold(o.l) === fold(raw)));
       set(hit ? hit.v : cfg.num ? raw.replace(/\D/g, '') : raw);
     }
     typed = false;
@@ -129,7 +149,7 @@ const KMS = [5000, 10000, 20000, 30000, 50000, 75000, 100000, 125000, 150000, 17
 const HPS = [50, 75, 90, 100, 110, 120, 130, 150, 170, 190, 200, 220, 250, 300, 350, 400, 500];
 const hpLabel = h => `${h} ${t('hp')} · ${toKw(h)} kW`;
 const MAKES = Object.keys(CATALOG);
-const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const norm = fold;
 const findMake = m => MAKES.find(k => norm(k) === norm(m));
 
 Combo(document.querySelector('[data-field=make]'), { free: true, opts: () => [...any(t('allMakes')), ...MAKES.map(m => ({ v: m, l: m }))] });
@@ -188,8 +208,8 @@ function drawMsButton() {
   $('ms-flags').innerHTML = (n === ALL.length ? ['EU', 'DE', 'FR', 'IT'] : sel.slice(0, 4)).map(flag).join('');
 }
 function drawMsList() {
-  const tq = $('ms-q').value.trim().toLowerCase();
-  msShown = ORDER.filter(c => !tq || ctyName(c).toLowerCase().includes(tq) || COUNTRIES[c].toLowerCase().includes(tq) || c.toLowerCase() === tq || ALIAS[c].includes(tq));
+  const raw = $('ms-q').value.trim().toLowerCase(), tq = fold(raw);
+  msShown = ORDER.filter(c => !tq || fold(ctyName(c)).includes(tq) || fold(COUNTRIES[c]).includes(tq) || c.toLowerCase() === raw || ALIAS[c].includes(raw) || ALIAS[c].some(a => fold(a).includes(tq)));
   $('ms-list').innerHTML = msShown.length ? msShown.map((c, i) => `<button type="button" class="ms-row${i === msAct ? ' act' : ''}" role="option" data-c="${c}" aria-selected="${state.ctys.includes(c)}">
     <span class="box"></span>${flag(c)}<span class="nm">${esc(ctyName(c))}</span><span class="cnt">${esc(t('nSites', { n: COUNT[c] }))}</span></button>`).join('')
     : `<div class="opt-none">${esc(t('noCty'))}</div>`;
@@ -222,7 +242,7 @@ document.addEventListener('pointerdown', e => { if (!$('ms').contains(e.target))
 function changed(field) {
   if (field === 'make') { // друга марка: моделът вече не важи
     const mk = findMake(state.q.make), list = [...(CATALOG[mk] || []), ...Object.values(VARIANTS[mk] || {}).flat()];
-    if (state.q.model && !list.some(m => m.toLowerCase() === state.q.model.toLowerCase())) combos.model.set('', false);
+    if (state.q.model && !list.some(m => fold(m) === fold(state.q.model))) combos.model.set('', false);
   }
   store(); build(); $('go-t').textContent = t('show', { n: current.length }); drawLast();
   $('go').disabled = !current.length;
