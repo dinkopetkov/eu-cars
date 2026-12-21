@@ -31,7 +31,7 @@ function why(a, b) {
   return 'тези задвижвания не се срещат заедно в една кола';
 }
 const GEAR = { manual: 'Ръчна', auto: 'Автоматична' };
-const TEXT = ['make', 'model', 'yFrom', 'yTo', 'pFrom', 'pTo', 'kmTo'];
+const TEXT = ['make', 'model', 'yFrom', 'yTo', 'pFrom', 'pTo', 'hpFrom', 'hpTo', 'kmTo'];
 const ALL = Object.keys(COUNTRIES);
 const coll = new Intl.Collator('bg');
 const ORDER = ['EU', ...ALL.filter(c => c !== 'EU').sort((a, b) => coll.compare(COUNTRIES[a], COUNTRIES[b]))];
@@ -43,7 +43,7 @@ const YEAR = new Date().getFullYear();
 
 // ---------- Състояние ----------
 const KEY = 'autotarsach.v3';
-const emptyQ = () => ({ make: '', model: '', yFrom: '', yTo: '', pFrom: '', pTo: '', kmTo: '', fuel: [], gear: '' });
+const emptyQ = () => ({ make: '', model: '', yFrom: '', yTo: '', pFrom: '', pTo: '', hpFrom: '', hpTo: '', kmTo: '', fuel: [], gear: '' });
 const fresh = () => ({ q: emptyQ(), ctys: [...ALL], saved: [], visited: {}, remind: false, lastSeen: Date.now() });
 const normQ = q => ({ ...emptyQ(), ...q, fuel: [].concat(q?.fuel || []).filter(Boolean) });
 let state = fresh();
@@ -125,6 +125,8 @@ const any = l => [{ v: '', l }];
 const years = l => () => [...any(l), ...Array.from({ length: YEAR - 1950 + 1 }, (_, i) => String(YEAR - i)).map(v => ({ v, l: v }))];
 const PRICES = [1000, 2000, 3000, 4000, 5000, 6000, 7500, 10000, 12500, 15000, 17500, 20000, 25000, 30000, 35000, 40000, 50000, 60000, 75000, 100000, 150000];
 const KMS = [5000, 10000, 20000, 30000, 50000, 75000, 100000, 125000, 150000, 175000, 200000, 250000, 300000];
+const HPS = [50, 75, 90, 100, 110, 120, 130, 150, 170, 190, 200, 220, 250, 300, 350, 400, 500];
+const hpLabel = h => `${h} к.с. · ${toKw(h)} kW`;
 const MAKES = Object.keys(CATALOG);
 const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const findMake = m => MAKES.find(k => norm(k) === norm(m));
@@ -138,6 +140,8 @@ Combo(document.querySelector('[data-field=yFrom]'), { num: true, opts: years('Б
 Combo(document.querySelector('[data-field=yTo]'), { num: true, opts: years('Без значение') });
 Combo(document.querySelector('[data-field=pFrom]'), { num: true, opts: () => [...any('Без значение'), ...PRICES.map(p => ({ v: String(p), l: nf.format(p) + ' €' }))] });
 Combo(document.querySelector('[data-field=pTo]'), { num: true, opts: () => [...any('Без значение'), ...PRICES.map(p => ({ v: String(p), l: nf.format(p) + ' €' }))] });
+Combo(document.querySelector('[data-field=hpFrom]'), { num: true, opts: () => [...any('Без значение'), ...HPS.map(h => ({ v: String(h), l: hpLabel(h) }))] });
+Combo(document.querySelector('[data-field=hpTo]'), { num: true, opts: () => [...any('Без значение'), ...HPS.map(h => ({ v: String(h), l: hpLabel(h) }))] });
 Combo(document.querySelector('[data-field=kmTo]'), { num: true, opts: () => [...any('Без значение'), ...KMS.map(k => ({ v: String(k), l: nf.format(k) + ' км' }))] });
 
 // ---------- Гориво и скорости ----------
@@ -243,6 +247,7 @@ function describe(q) {
   const out = [];
   if (q.yFrom || q.yTo) out.push(q.yFrom && q.yTo ? `${q.yFrom}–${q.yTo} г.` : q.yFrom ? `от ${q.yFrom} г.` : `до ${q.yTo} г.`);
   if (q.pFrom || q.pTo) out.push(q.pFrom && q.pTo ? `${nf.format(q.pFrom)}–${nf.format(q.pTo)} €` : q.pFrom ? `от ${nf.format(q.pFrom)} €` : `до ${nf.format(q.pTo)} €`);
+  if (q.hpFrom || q.hpTo) out.push(q.hpFrom && q.hpTo ? `${q.hpFrom}–${q.hpTo} к.с.` : q.hpFrom ? `от ${q.hpFrom} к.с.` : `до ${q.hpTo} к.с.`);
   if (q.kmTo) out.push(`до ${nf.format(q.kmTo)} км`);
   if (q.fuel.length) out.push(q.fuel.map(f => FUEL[f]).join(' + '));
   if (q.gear) out.push(GEAR[q.gear]);
@@ -271,7 +276,7 @@ function drawResults() {
         <div class="mono" style="--h:${hue(s.n.split(/[ .]/)[0])}">${esc(initials(s.n))}</div>
         <div><h4>${esc(s.n)}</h4>
           <div class="meter" title="${s.tier === 'full' ? 'Пълни филтри' : s.tier === 'part' ? 'Част от филтрите' : 'Търсене през Google'}"><i></i><i></i><i></i></div>
-          <p class="got">${s.via ? 'През Google · ' : ''}${s.got.length ? esc(s.got.join(', ')) : 'общо търсене'}${s.cur && s.cur !== 'EUR' ? ` · цена в ${s.cur}` : ''}</p>${s.note ? `<p class="miss">${esc(s.note)}</p>` : state.q.model && !s.got.some(g => /модел/.test(g)) ? `<p class="miss">Моделът не се пренася: изберете „${esc(state.q.model)}“ в сайта</p>` : ''}</div>
+          <p class="got">${s.via ? 'През Google · ' : ''}${s.got.length ? esc(s.got.join(', ')) : 'общо търсене'}${s.cur && s.cur !== 'EUR' ? ` · цена в ${s.cur}` : ''}</p>${s.note ? `<p class="miss">${esc(s.note)}</p>` : state.q.model && !s.got.some(g => /модел/.test(g)) ? `<p class="miss">Моделът не се пренася: изберете „${esc(state.q.model)}“ в сайта</p>` : ''}${(state.q.hpFrom || state.q.hpTo) && !s.via && !s.got.includes('мощност') ? '<p class="miss">Мощността не се пренася — задайте я в сайта</p>' : ''}</div>
         <div class="row"><a class="btn go" href="${esc(s.url)}" data-id="${s.id}">Търси${ICON_GO}</a>
           <button type="button" class="home copy" data-url="${esc(s.url)}" aria-label="Копирай линка към ${esc(s.n)}" title="Копирай линка">${ICON_COPY}</button></div>
       </div>`).join('')}</div></div>`).join('')

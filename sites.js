@@ -28,6 +28,10 @@ function url(base, params) {
   return s ? base + (base.includes('?') ? '&' : '?') + s : base;
 }
 
+// Мощността се пази в к.с.; сайтовете с kW получават превърнатата стойност
+const toKw = hp => hp === '' || hp == null ? '' : Math.round(hp / 1.35962);
+const hpOn = q => !!(q.hpFrom || q.hpTo);
+
 const money = (v, cur) => v === '' || v == null ? '' : Math.round(v * RATES[cur]);
 const text = q => [q.make, q.model].filter(Boolean).join(' ');
 
@@ -55,9 +59,11 @@ const as24 = (dom, cy, prefix = '') => q => {
   if (q.yFrom || q.yTo) got.push('година');
   if (q.pFrom || q.pTo) got.push('цена');
   if (q.kmTo) got.push('км');
+  if (hpOn(q)) got.push('мощност');
   if (q.fuel.length) got.push('гориво');
   if (q.gear) got.push('скорости');
   return { got, url: url(path, { atype: 'C', cy, fregfrom: q.yFrom, fregto: q.yTo,
+    powerfrom: q.hpFrom, powerto: q.hpTo, powertype: hpOn(q) ? 'hp' : '',
     pricefrom: q.pFrom, priceto: q.pTo, kmto: q.kmTo, fuel: [...new Set(q.fuel.map(f => F[f]).filter(Boolean))].join(','), gear: G[q.gear],
     sort: 'age', desc: 1, ustate: 'N,U' }) };
 };
@@ -75,10 +81,10 @@ const mobileDe = q => {
   const G = { manual: 'MANUAL_GEAR', auto: 'AUTOMATIC_GEAR' };
   const r = (a, b) => (a || b) ? `${a || ''}:${b || ''}` : '';
   const got = [id && 'марка', ids.length && 'модел', (q.yFrom || q.yTo) && 'година', (q.pFrom || q.pTo) && 'цена',
-    q.kmTo && 'км', q.fuel.length && 'гориво', q.gear && 'скорости'].filter(Boolean);
+    q.kmTo && 'км', hpOn(q) && 'мощност', q.fuel.length && 'гориво', q.gear && 'скорости'].filter(Boolean);
   return { got, note, url: url('https://suchen.mobile.de/fahrzeuge/search.html', {
     isSearchRequest: 'true', s: 'Car', vc: 'Car', ms,
-    fr: r(q.yFrom, q.yTo), p: r(q.pFrom, q.pTo), ml: q.kmTo ? `:${q.kmTo}` : '',
+    fr: r(q.yFrom, q.yTo), p: r(q.pFrom, q.pTo), ml: q.kmTo ? `:${q.kmTo}` : '', pw: r(toKw(q.hpFrom), toKw(q.hpTo)),
     ft: [...new Set(q.fuel.map(f => F[f]).filter(Boolean))], tr: G[q.gear], sb: 'doc', od: 'down' }) };
 };
 
@@ -119,9 +125,11 @@ const olxAuto = (dom, cat, key, cur = 'EUR') => q => {
   if (q.pFrom || q.pTo) got.push('цена');
   if (q.yFrom || q.yTo) got.push('година');
   if (q.kmTo) got.push('км');
+  if (hpOn(q)) got.push('мощност');
   if (q.fuel.length) got.push('гориво');
   if (q.gear) got.push('скорости');
   return { got, note, url: url(path, { ...extra,
+    'search[filter_float_engine_power:from]': q.hpFrom, 'search[filter_float_engine_power:to]': q.hpTo,
     'search[filter_float_price:from]': money(q.pFrom, cur), 'search[filter_float_price:to]': money(q.pTo, cur),
     'search[filter_float_year:from]': q.yFrom, 'search[filter_float_year:to]': q.yTo,
     'search[filter_float_mileage:to]': q.kmTo, ...Object.fromEntries([...new Set(q.fuel.map(f => F[f]).filter(Boolean))].map((v, i) => [`search[filter_enum_fuel_type][${i}]`, v])),
@@ -134,10 +142,11 @@ const willhaben = q => {
   const F = { petrol: '100001', diesel: '100003', electric: '100004', hybrid: '100013', hybrid_d: '100022', phev: '100013', lpg: '100011', cng: '100011', hydrogen: '110000' };
   const G = { manual: '180001', auto: '180004' };
   const got = [L ? 'марка' : text(q) && 'марка/модел', L && L.ids.length && 'модел', (q.pFrom || q.pTo) && 'цена', (q.yFrom || q.yTo) && 'година',
-    q.kmTo && 'км', q.fuel.length && 'гориво', q.gear && 'скорости'].filter(Boolean);
+    q.kmTo && 'км', hpOn(q) && 'мощност', q.fuel.length && 'гориво', q.gear && 'скорости'].filter(Boolean);
   return { got, note: L ? L.note : '', url: url('https://www.willhaben.at/iad/gebrauchtwagen/auto/gebrauchtwagenboerse', {
     keyword: L ? '' : text(q), 'CAR_MODEL/MAKE': L ? L.make : '', 'CAR_MODEL/MODEL': L ? L.ids : [],
     PRICE_FROM: q.pFrom, PRICE_TO: q.pTo, YEAR_MODEL_FROM: q.yFrom, YEAR_MODEL_TO: q.yTo, MILEAGE_TO: q.kmTo,
+    ENGINEEFFECT_FROM: toKw(q.hpFrom), ENGINEEFFECT_TO: toKw(q.hpTo),
     'ENGINE/FUEL': [...new Set(q.fuel.map(f => F[f]).filter(Boolean))], TRANSMISSION: G[q.gear] }) };
 };
 
@@ -149,12 +158,12 @@ const kleinanzeigen = q => {
   const G = { manual: 'manuell', auto: 'automatik' };
   const fu = [...new Set(q.fuel.map(f => F[f]).filter(Boolean))];
   const attrs = [L && `autos.marke_s:${L.make}`, L && L.ids.length && `autos.model_s:${L.ids.join(',')}`,
-    (q.yFrom || q.yTo) && `autos.ez_i:${q.yFrom || ''},${q.yTo || ''}`, q.kmTo && `autos.km_i:,${q.kmTo}`,
+    (q.yFrom || q.yTo) && `autos.ez_i:${q.yFrom || ''},${q.yTo || ''}`, q.kmTo && `autos.km_i:,${q.kmTo}`, hpOn(q) && `autos.power_i:${q.hpFrom || ''},${q.hpTo || ''}`,
     fu.length && `autos.fuel_s:${fu.join(',')}`, G[q.gear] && `autos.shift_s:${G[q.gear]}`].filter(Boolean);
   const price = q.pFrom || q.pTo ? `preis:${q.pFrom || ''}:${q.pTo || ''}/` : '';
   const kwd = !L && text(q) ? slug(text(q)) + '/' : L ? L.make + '/' : '';
   const got = [L ? 'марка' : text(q) && 'марка/модел', L && L.ids.length && 'модел', price && 'цена', (q.yFrom || q.yTo) && 'година',
-    q.kmTo && 'км', fu.length && 'гориво', q.gear && 'скорости'].filter(Boolean);
+    q.kmTo && 'км', hpOn(q) && 'мощност', fu.length && 'гориво', q.gear && 'скорости'].filter(Boolean);
   return { got, note: L ? L.note : '', url: `https://www.kleinanzeigen.de/s-autos/${price}${kwd}${L ? 'c216' : 'k0c216'}${attrs.length ? '+' + attrs.join('+') : ''}` };
 };
 
@@ -166,12 +175,13 @@ const olxBg = q => {
   const fu = [...new Set(q.fuel.map(f => F[f]).filter(Boolean))];
   const p = { 'search[filter_float_price:from]': q.pFrom, 'search[filter_float_price:to]': q.pTo,
     'search[filter_float_auto_make_year:from]': q.yFrom, 'search[filter_float_auto_make_year:to]': q.yTo,
-    'search[filter_float_auto_mileage:to]': q.kmTo, 'search[filter_enum_auto_transmission_type][0]': G[q.gear], 'search[order]': 'created_at:desc' };
+    'search[filter_float_auto_mileage:to]': q.kmTo, 'search[filter_float_horsepower:from]': q.hpFrom, 'search[filter_float_horsepower:to]': q.hpTo,
+    'search[filter_enum_auto_transmission_type][0]': G[q.gear], 'search[order]': 'created_at:desc' };
   fu.forEach((v, i) => { p[`search[filter_enum_auto_engine_type][${i}]`] = v; });
   if (L) L.ids.forEach((v, i) => { p[`search[filter_enum_model][${i}]`] = v; });
   const path = L ? L.make + '/' : text(q) ? 'q-' + slug(text(q)) + '/' : '';
   const got = [L ? 'марка' : text(q) && 'марка/модел', L && L.ids.length && 'модел', (q.pFrom || q.pTo) && 'цена', (q.yFrom || q.yTo) && 'година',
-    q.kmTo && 'км', fu.length && 'гориво', q.gear && 'скорости'].filter(Boolean);
+    q.kmTo && 'км', hpOn(q) && 'мощност', fu.length && 'гориво', q.gear && 'скорости'].filter(Boolean);
   return { got, note: L ? L.note : '', url: url(`https://www.olx.bg/avtomobili-karavani-lodki/avtomobili-dzhipove/${path}`, p) };
 };
 
