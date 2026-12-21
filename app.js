@@ -218,7 +218,8 @@ function openMs() {
   for (const c of Object.values(combos)) c.close();
   $('ms-pop').hidden = false; $('ms-btn').setAttribute('aria-expanded', 'true'); document.body.classList.add('ms-open');
   $('ms-q').value = ''; msAct = -1; drawMsList();
-  if (matchMedia('(pointer:fine)').matches) $('ms-q').focus();
+  if (matchMedia('(pointer:fine)').matches) $('ms-q').focus({ preventScroll: true });
+  if (matchMedia('(min-width:760px)').matches) $('ms-pop').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 function closeMs() { if ($('ms-pop').hidden) return; $('ms-pop').hidden = true; $('ms-btn').setAttribute('aria-expanded', 'false'); document.body.classList.remove('ms-open'); }
 function toggleC(c) {

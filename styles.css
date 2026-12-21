@@ -131,10 +131,12 @@ body:not([data-view=search]) .hero-grid{display:none}
 .ms-row[aria-selected=true] .box{background:var(--blue);border-color:var(--blue)}
 .ms-row[aria-selected=true] .box::after{content:"";width:10px;height:6px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:translateY(-1px) rotate(-45deg)}
 .ms-done{margin:6px 12px 12px}
+/* докато е отворен списък, лентата с бутоните и долното меню не го закриват */
+body.ms-open #f>.cta,#f:has(.open)>.cta{visibility:hidden}
+body.ms-open .tabs{display:none}
 @media(max-width:759px){
   .ms-pop{position:fixed;z-index:60;left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));border-radius:26px;box-shadow:0 0 0 100vmax rgba(15,19,32,.5)}
   .ms-list{max-height:52vh}
-  body.ms-open .tabs{display:none}
   body.ms-open .view{z-index:60}
 }
 

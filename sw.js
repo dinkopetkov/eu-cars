@@ -1,5 +1,5 @@
 // Service worker: офлайн работа на интерфейса и дневно напомняне.
-const CACHE = 'autotarsach-v13';
+const CACHE = 'autotarsach-v14';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'sites.js', 'i18n.js', 'catalog.js', 'variants.js', 'olxmodels.js', 'whmodels.js', 'kamodels.js', 'olxbgmodels.js', 'gpmodels.js', 'mdmodels.js', 'manifest.webmanifest', 'img/hero-720.webp', 'img/hero-1280.webp',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
