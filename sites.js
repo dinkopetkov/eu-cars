@@ -63,7 +63,8 @@ const as24 = (dom, cy, prefix = '') => q => {
   if (q.fuel.length) got.push('гориво');
   if (q.gear) got.push('скорости');
   return { got, url: url(path, { atype: 'C', cy, fregfrom: q.yFrom, fregto: q.yTo,
-    powerfrom: q.hpFrom, powerto: q.hpTo, powertype: hpOn(q) ? 'hp' : '',
+    // AutoScout24 чете powerfrom/powerto винаги в kW; powertype=hp само показва к.с. в сайта
+    powerfrom: toKw(q.hpFrom), powerto: toKw(q.hpTo), powertype: hpOn(q) ? 'hp' : '',
     pricefrom: q.pFrom, priceto: q.pTo, kmto: q.kmTo, fuel: [...new Set(q.fuel.map(f => F[f]).filter(Boolean))].join(','), gear: G[q.gear],
     sort: 'age', desc: 1, ustate: 'N,U' }) };
 };
