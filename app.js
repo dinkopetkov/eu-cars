@@ -2,39 +2,40 @@
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const nf = new Intl.NumberFormat('bg-BG');
+const nf = { format: v => new Intl.NumberFormat(LANG).format(v) };
+const fl = v => t(v); // име на гориво
 // Горива и задвижвания. ok: с кои други може да се съчетае в една кола.
 const FUELS = [
-  { v: 'petrol', l: 'Бензин', ok: ['lpg', 'cng', 'hybrid', 'phev'], i: '<path d="M5 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20h12M7 8h6M15 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V8l-3-3"/>' },
-  { v: 'diesel', l: 'Дизел', ok: ['hybrid_d'], i: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M10 13v4h1.5a2 2 0 0 0 0-4z"/>' },
-  { v: 'lpg', l: 'Газ (LPG)', ok: ['petrol'], i: '<rect x="6" y="6" width="12" height="15" rx="5"/><path d="M10 6V3h4v3"/>' },
-  { v: 'cng', l: 'Метан (CNG)', ok: ['petrol'], i: '<rect x="4" y="8" width="16" height="10" rx="5"/><path d="M8 8V5h8v3"/>' },
-  { v: 'hybrid', l: 'Хибрид', ok: ['petrol', 'phev'], i: '<path d="M7 20c-2-6 1-12 13-15-1 10-6 14-13 15z"/><path d="M4 21c4-5 7-8 11-11"/>' },
-  { v: 'phev', l: 'Плъгин хибрид', ok: ['petrol', 'hybrid'], i: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>' },
-  { v: 'hybrid_d', l: 'Дизел хибрид', ok: ['diesel'], i: '<path d="M7 20c-2-6 1-12 13-15-1 10-6 14-13 15z"/><path d="M10 12v4h1.2a2 2 0 0 0 0-4z"/>' },
-  { v: 'electric', l: 'Електро', ok: [], i: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>' },
-  { v: 'hydrogen', l: 'Водород', ok: [], i: '<circle cx="12" cy="12" r="8"/><path d="M9 8v8M15 8v8M9 12h6"/>' }
+  { v: 'petrol', ok: ['lpg', 'cng', 'hybrid', 'phev'], i: '<path d="M5 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20h12M7 8h6M15 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V8l-3-3"/>' },
+  { v: 'diesel', ok: ['hybrid_d'], i: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M10 13v4h1.5a2 2 0 0 0 0-4z"/>' },
+  { v: 'lpg', ok: ['petrol'], i: '<rect x="6" y="6" width="12" height="15" rx="5"/><path d="M10 6V3h4v3"/>' },
+  { v: 'cng', ok: ['petrol'], i: '<rect x="4" y="8" width="16" height="10" rx="5"/><path d="M8 8V5h8v3"/>' },
+  { v: 'hybrid', ok: ['petrol', 'phev'], i: '<path d="M7 20c-2-6 1-12 13-15-1 10-6 14-13 15z"/><path d="M4 21c4-5 7-8 11-11"/>' },
+  { v: 'phev', ok: ['petrol', 'hybrid'], i: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>' },
+  { v: 'hybrid_d', ok: ['diesel'], i: '<path d="M7 20c-2-6 1-12 13-15-1 10-6 14-13 15z"/><path d="M10 12v4h1.2a2 2 0 0 0 0-4z"/>' },
+  { v: 'electric', ok: [], i: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>' },
+  { v: 'hydrogen', ok: [], i: '<circle cx="12" cy="12" r="8"/><path d="M9 8v8M15 8v8M9 12h6"/>' }
 ];
-const FUEL = Object.fromEntries(FUELS.map(f => [f.v, f.l]));
 const fitTogether = (a, b) => a === b || FUELS.find(f => f.v === a).ok.includes(b) || FUELS.find(f => f.v === b).ok.includes(a);
 const SPECIFIC = ['lpg', 'cng', 'hybrid', 'hybrid_d', 'phev', 'electric', 'hydrogen'];
 // Към сайтовете отива най-точното задвижване: „Бензин + Газ“ = коли с газова уредба
 const siteFuels = f => { const sp = f.filter(x => SPECIFIC.includes(x)); return sp.length ? sp : f; };
 function why(a, b) {
   const p = [a, b];
-  if (p.includes('electric')) return 'електрическите коли нямат двигател с вътрешно горене и не ползват друго гориво';
-  if (p.includes('hydrogen')) return 'колите на водород не се съчетават с друго гориво';
-  if (p.includes('petrol') && p.includes('diesel')) return 'една кола не може да е едновременно бензинова и дизелова';
-  if (p.includes('diesel') && (p.includes('lpg') || p.includes('cng'))) return 'газови уредби се монтират на бензинови двигатели, не на дизелови';
-  if (p.includes('lpg') && p.includes('cng')) return 'колите са или с пропан-бутан (LPG), или с метан (CNG)';
-  if (p.includes('hybrid_d') || p.includes('diesel')) return 'дизеловите хибриди нямат бензинов двигател';
-  return 'тези задвижвания не се срещат заедно в една кола';
+  if (p.includes('electric')) return t('wElec');
+  if (p.includes('hydrogen')) return t('wH2');
+  if (p.includes('petrol') && p.includes('diesel')) return t('wPD');
+  if (p.includes('diesel') && (p.includes('lpg') || p.includes('cng'))) return t('wDGas');
+  if (p.includes('lpg') && p.includes('cng')) return t('wLpgCng');
+  if (p.includes('hybrid_d') || p.includes('diesel')) return t('wHD');
+  return t('wOther');
 }
-const GEAR = { manual: 'Ръчна', auto: 'Автоматична' };
+const gearName = g => t(g === 'manual' ? 'gManual' : 'gAuto');
 const TEXT = ['make', 'model', 'yFrom', 'yTo', 'pFrom', 'pTo', 'hpFrom', 'hpTo', 'kmTo'];
 const ALL = Object.keys(COUNTRIES);
-const coll = new Intl.Collator('bg');
-const ORDER = ['EU', ...ALL.filter(c => c !== 'EU').sort((a, b) => coll.compare(COUNTRIES[a], COUNTRIES[b]))];
+let ORDER = [];
+const sortOrder = () => { const coll = new Intl.Collator(LANG); ORDER = ['EU', ...ALL.filter(c => c !== 'EU').sort((a, b) => coll.compare(ctyName(a), ctyName(b)))]; };
+sortOrder();
 const ALIAS = { EU: 'europe европа', AT: 'austria österreich', BE: 'belgium belgique', BG: 'bulgaria', HR: 'croatia hrvatska', CY: 'cyprus', CZ: 'czech česko чехия', DK: 'denmark danmark', EE: 'estonia eesti', FI: 'finland suomi', FR: 'france', DE: 'germany deutschland', GR: 'greece ελλάδα', HU: 'hungary magyarország', IE: 'ireland', IT: 'italy italia', LV: 'latvia latvija', LT: 'lithuania lietuva', LU: 'luxembourg', MT: 'malta', NL: 'netherlands holland холандия', PL: 'poland polska', PT: 'portugal', RO: 'romania românia', SK: 'slovakia slovensko', SI: 'slovenia slovenija', ES: 'spain españa', SE: 'sweden sverige', CH: 'switzerland schweiz suisse' };
 const COUNT = Object.fromEntries(ALL.map(c => [c, SITES.filter(s => s.c === c).length]));
 const nC = l => l.filter(c => c !== 'EU').length;
@@ -61,26 +62,26 @@ const combos = {};
 
 function Combo(host, cfg) {
   const field = host.dataset.field;
-  host.innerHTML = `<input id="${field}" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder=" " ${cfg.num ? 'inputmode="numeric"' : ''}><label for="${field}">${esc(host.dataset.label)}</label>
-    <button type="button" class="tog x" tabindex="-1" aria-label="Изчисти" hidden>${ICON_X}</button>
-    <button type="button" class="tog" tabindex="-1" aria-label="Покажи всички">${ICON_CHEV}</button>
+  host.innerHTML = `<input id="${field}" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder=" " ${cfg.num ? 'inputmode="numeric"' : ''}><label for="${field}">${esc(t(host.dataset.l))}</label>
+    <button type="button" class="tog x" tabindex="-1" aria-label="${esc(t('clear'))}" hidden>${ICON_X}</button>
+    <button type="button" class="tog" tabindex="-1" aria-label="${esc(t('showAll'))}">${ICON_CHEV}</button>
     <div class="pop" hidden><div class="opts" role="listbox"></div></div>`;
   const inp = host.querySelector('input'), [bx, bt] = host.querySelectorAll('.tog'), pop = host.querySelector('.pop'), box = host.querySelector('.opts');
   let typed = false, act = -1, shown = [];
   const label = v => { const o = cfg.opts().find(o => o.v === v); return o ? o.l : cfg.num && v ? nf.format(v) : v; };
   const set = (v, fire = true) => {
-    state.q[field] = v; inp.value = v ? (cfg.num ? label(v).replace(/\s*(€|км)$/, '') : label(v)) : '';
+    state.q[field] = v; inp.value = v ? (cfg.num ? label(v).replace(/\s*€$/, '').replace(' ' + t('km'), '') : label(v)) : '';
     bx.hidden = !v; host.classList.toggle('has', !!v); if (fire) changed(field);
   };
   const draw = () => {
-    const t = typed ? inp.value.trim().toLowerCase() : '';
-    shown = cfg.opts().filter(o => !t || o.l.toLowerCase().includes(t) || (cfg.num && o.v.startsWith(t.replace(/\D/g, ''))));
+    const tq = typed ? inp.value.trim().toLowerCase() : '';
+    shown = cfg.opts().filter(o => !tq || o.l.toLowerCase().includes(tq) || (cfg.num && o.v.startsWith(tq.replace(/\D/g, ''))));
     if (act >= shown.length) act = shown.length - 1;
     box.innerHTML = shown.length ? shown.map((o, i) => {
-      const l = esc(o.l), k = t && !cfg.num ? o.l.toLowerCase().indexOf(t) : -1;
-      const hl = k >= 0 ? esc(o.l.slice(0, k)) + '<mark>' + esc(o.l.slice(k, k + t.length)) + '</mark>' + esc(o.l.slice(k + t.length)) : l;
-      return `<div class="opt${o.sub ? ' vr' : ''}${i === act ? ' act' : ''}" role="option" data-i="${i}" aria-selected="${o.v === state.q[field]}"><span>${hl}</span>${o.n ? `<small>${o.n} разновидности</small>` : ''}</div>`;
-    }).join('') : `<div class="opt-none">${cfg.free ? 'Няма в списъка, но можете да търсите по написаното' : 'Няма съвпадения'}</div>`;
+      const l = esc(o.l), k = tq && !cfg.num ? o.l.toLowerCase().indexOf(tq) : -1;
+      const hl = k >= 0 ? esc(o.l.slice(0, k)) + '<mark>' + esc(o.l.slice(k, k + tq.length)) + '</mark>' + esc(o.l.slice(k + tq.length)) : l;
+      return `<div class="opt${o.sub ? ' vr' : ''}${i === act ? ' act' : ''}" role="option" data-i="${i}" aria-selected="${o.v === state.q[field]}"><span>${hl}</span>${o.n ? `<small>${esc(t('nVar', { n: o.n }))}</small>` : ''}</div>`;
+    }).join('') : `<div class="opt-none">${esc(t(cfg.free ? 'noListFree' : 'noMatch'))}</div>`;
     box.querySelector('.act')?.scrollIntoView({ block: 'nearest' });
   };
   const open = () => {
@@ -122,43 +123,44 @@ function Combo(host, cfg) {
 }
 
 const any = l => [{ v: '', l }];
-const years = l => () => [...any(l), ...Array.from({ length: YEAR - 1950 + 1 }, (_, i) => String(YEAR - i)).map(v => ({ v, l: v }))];
+const years = () => [...any(t('any')), ...Array.from({ length: YEAR - 1950 + 1 }, (_, i) => String(YEAR - i)).map(v => ({ v, l: v }))];
 const PRICES = [1000, 2000, 3000, 4000, 5000, 6000, 7500, 10000, 12500, 15000, 17500, 20000, 25000, 30000, 35000, 40000, 50000, 60000, 75000, 100000, 150000];
 const KMS = [5000, 10000, 20000, 30000, 50000, 75000, 100000, 125000, 150000, 175000, 200000, 250000, 300000];
 const HPS = [50, 75, 90, 100, 110, 120, 130, 150, 170, 190, 200, 220, 250, 300, 350, 400, 500];
-const hpLabel = h => `${h} к.с. · ${toKw(h)} kW`;
+const hpLabel = h => `${h} ${t('hp')} · ${toKw(h)} kW`;
 const MAKES = Object.keys(CATALOG);
 const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const findMake = m => MAKES.find(k => norm(k) === norm(m));
 
-Combo(document.querySelector('[data-field=make]'), { free: true, opts: () => [...any('Всички марки'), ...MAKES.map(m => ({ v: m, l: m }))] });
+Combo(document.querySelector('[data-field=make]'), { free: true, opts: () => [...any(t('allMakes')), ...MAKES.map(m => ({ v: m, l: m }))] });
 Combo(document.querySelector('[data-field=model]'), { free: true,
   opts: () => { const mk = findMake(state.q.make), V = VARIANTS[mk] || {};
-    return [...any(state.q.make ? 'Всички модели' : 'Първо изберете марка'),
+    return [...any(t(state.q.make ? 'allModels' : 'pickMake')),
       ...(CATALOG[mk] || []).flatMap(m => [{ v: m, l: m, n: (V[m] || []).length }, ...(V[m] || []).map(x => ({ v: x, l: x, sub: true }))])]; } });
-Combo(document.querySelector('[data-field=yFrom]'), { num: true, opts: years('Без значение') });
-Combo(document.querySelector('[data-field=yTo]'), { num: true, opts: years('Без значение') });
-Combo(document.querySelector('[data-field=pFrom]'), { num: true, opts: () => [...any('Без значение'), ...PRICES.map(p => ({ v: String(p), l: nf.format(p) + ' €' }))] });
-Combo(document.querySelector('[data-field=pTo]'), { num: true, opts: () => [...any('Без значение'), ...PRICES.map(p => ({ v: String(p), l: nf.format(p) + ' €' }))] });
-Combo(document.querySelector('[data-field=hpFrom]'), { num: true, opts: () => [...any('Без значение'), ...HPS.map(h => ({ v: String(h), l: hpLabel(h) }))] });
-Combo(document.querySelector('[data-field=hpTo]'), { num: true, opts: () => [...any('Без значение'), ...HPS.map(h => ({ v: String(h), l: hpLabel(h) }))] });
-Combo(document.querySelector('[data-field=kmTo]'), { num: true, opts: () => [...any('Без значение'), ...KMS.map(k => ({ v: String(k), l: nf.format(k) + ' км' }))] });
+Combo(document.querySelector('[data-field=yFrom]'), { num: true, opts: years });
+Combo(document.querySelector('[data-field=yTo]'), { num: true, opts: years });
+Combo(document.querySelector('[data-field=pFrom]'), { num: true, opts: () => [...any(t('any')), ...PRICES.map(p => ({ v: String(p), l: nf.format(p) + ' €' }))] });
+Combo(document.querySelector('[data-field=pTo]'), { num: true, opts: () => [...any(t('any')), ...PRICES.map(p => ({ v: String(p), l: nf.format(p) + ' €' }))] });
+Combo(document.querySelector('[data-field=hpFrom]'), { num: true, opts: () => [...any(t('any')), ...HPS.map(h => ({ v: String(h), l: hpLabel(h) }))] });
+Combo(document.querySelector('[data-field=hpTo]'), { num: true, opts: () => [...any(t('any')), ...HPS.map(h => ({ v: String(h), l: hpLabel(h) }))] });
+Combo(document.querySelector('[data-field=kmTo]'), { num: true, opts: () => [...any(t('any')), ...KMS.map(k => ({ v: String(k), l: nf.format(k) + ' ' + t('km') }))] });
 
 // ---------- Гориво и скорости ----------
-$('fuel').innerHTML = FUELS.map(f => `<button type="button" data-v="${f.v}"><svg viewBox="0 0 24 24">${f.i}</svg>${f.l}</button>`).join('') ;
+const drawFuelBtns = () => { $('fuel').innerHTML = FUELS.map(f => `<button type="button" data-v="${f.v}"><svg viewBox="0 0 24 24">${f.i}</svg>${esc(fl(f.v))}</button>`).join(''); };
+drawFuelBtns();
 function drawToggles() {
   const sel = state.q.fuel;
   document.querySelectorAll('#fuel button').forEach(b => {
     const v = b.dataset.v, on = sel.includes(v), off = !on && sel.some(x => !fitTogether(x, v));
     b.setAttribute('aria-pressed', on); b.classList.toggle('off', off);
-    b.title = off ? 'Не се съчетава с вече избраното' : '';
+    b.title = off ? t('notFit') : '';
   });
   document.querySelectorAll('#gear button').forEach(b => b.setAttribute('aria-checked', state.q.gear === b.dataset.v));
 }
 function fuelNote() {
   const f = state.q.fuel, sp = siteFuels(f);
   $('fuel-warn').hidden = true;
-  $('fuel-hint').textContent = f.length > 1 && sp.length !== f.length ? `Ще се търсят коли с: ${sp.map(x => FUEL[x]).join(', ')}` : f.length ? '' : 'Може да изберете няколко, ако се съчетават в една кола (напр. Бензин + Газ).';
+  $('fuel-hint').textContent = f.length > 1 && sp.length !== f.length ? t('willSearch', { x: sp.map(x => fl(x)).join(', ') }) : f.length ? '' : t('fuelHint');
 }
 $('fuel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -167,8 +169,8 @@ $('fuel').addEventListener('click', e => {
   const bad = f.filter(x => !fitTogether(x, v));
   if (!bad.length) { state.q.fuel = [...f, v]; drawToggles(); fuelNote(); changed('fuel'); return; }
   const w = $('fuel-warn');
-  w.innerHTML = `<div><b>${esc(FUEL[v])}</b> не може да се комбинира с <b>${esc(bad.map(x => FUEL[x]).join(', '))}</b>: ${esc(why(v, bad[0]))}.</div>
-    <div class="row"><button type="button" class="btn small primary" id="fw-yes">Избери ${esc(FUEL[v])} вместо това</button><button type="button" class="btn small ghost" id="fw-no">Остави както е</button></div>`;
+  w.innerHTML = `<div>${t('fuelBad', { a: `<b>${esc(fl(v))}</b>`, b: `<b>${esc(bad.map(x => fl(x)).join(', '))}</b>`, why: esc(why(v, bad[0])) })}</div>
+    <div class="row"><button type="button" class="btn small primary" id="fw-yes">${esc(t('pickInstead', { x: fl(v) }))}</button><button type="button" class="btn small ghost" id="fw-no">${esc(t('keep'))}</button></div>`;
   w.hidden = false;
   $('fw-yes').onclick = () => { state.q.fuel = [...f.filter(x => fitTogether(x, v)), v]; drawToggles(); fuelNote(); changed('fuel'); };
   $('fw-no').onclick = () => { w.hidden = true; };
@@ -182,15 +184,15 @@ $('gear').addEventListener('click', e => {
 let msAct = -1, msShown = [];
 function drawMsButton() {
   const n = state.ctys.length, sel = ORDER.filter(c => state.ctys.includes(c));
-  $('ms-label').textContent = n === ALL.length ? 'Всички: ЕС + Швейцария' : !n ? 'Изберете държави' : n <= 3 ? sel.map(c => COUNTRIES[c]).join(', ') : `${nC(state.ctys)} държави`;
+  $('ms-label').textContent = n === ALL.length ? t('allCty') : !n ? t('pickCty') : n <= 3 ? sel.map(c => ctyName(c)).join(', ') : t('nCty', { n: nC(state.ctys) });
   $('ms-flags').innerHTML = (n === ALL.length ? ['EU', 'DE', 'FR', 'IT'] : sel.slice(0, 4)).map(flag).join('');
 }
 function drawMsList() {
-  const t = $('ms-q').value.trim().toLowerCase();
-  msShown = ORDER.filter(c => !t || COUNTRIES[c].toLowerCase().includes(t) || c.toLowerCase() === t || ALIAS[c].includes(t));
+  const tq = $('ms-q').value.trim().toLowerCase();
+  msShown = ORDER.filter(c => !tq || ctyName(c).toLowerCase().includes(tq) || COUNTRIES[c].toLowerCase().includes(tq) || c.toLowerCase() === tq || ALIAS[c].includes(tq));
   $('ms-list').innerHTML = msShown.length ? msShown.map((c, i) => `<button type="button" class="ms-row${i === msAct ? ' act' : ''}" role="option" data-c="${c}" aria-selected="${state.ctys.includes(c)}">
-    <span class="box"></span>${flag(c)}<span class="nm">${esc(COUNTRIES[c])}</span><span class="cnt">${COUNT[c]} ${COUNT[c] === 1 ? "сайт" : "сайта"}</span></button>`).join('')
-    : '<div class="opt-none">Няма такава държава</div>';
+    <span class="box"></span>${flag(c)}<span class="nm">${esc(ctyName(c))}</span><span class="cnt">${esc(t('nSites', { n: COUNT[c] }))}</span></button>`).join('')
+    : `<div class="opt-none">${esc(t('noCty'))}</div>`;
 }
 function openMs() {
   for (const c of Object.values(combos)) c.close();
@@ -222,17 +224,17 @@ function changed(field) {
     const mk = findMake(state.q.make), list = [...(CATALOG[mk] || []), ...Object.values(VARIANTS[mk] || {}).flat()];
     if (state.q.model && !list.some(m => m.toLowerCase() === state.q.model.toLowerCase())) combos.model.set('', false);
   }
-  store(); build(); $('go-n').textContent = current.length; drawLast();
+  store(); build(); $('go-t').textContent = t('show', { n: current.length }); drawLast();
   $('go').disabled = !current.length;
 }
-$('clear').onclick = () => { state.q = emptyQ(); state.ctys = [...ALL]; fillForm(); changed(); toast('Филтрите са изчистени'); };
+$('clear').onclick = () => { state.q = emptyQ(); state.ctys = [...ALL]; fillForm(); changed(); toast(t('cleared')); };
 $('f').addEventListener('submit', e => { e.preventDefault(); for (const c of Object.values(combos)) c.close(); state.lastQ = normQ(JSON.parse(JSON.stringify(state.q))); state.lastC = [...state.ctys]; store(); location.hash = 'results'; });
 function fillForm() { for (const f of TEXT) combos[f].refresh(); drawToggles(); fuelNote(); drawMsButton(); }
 function drawLast() {
   const q = state.lastQ, has = q && (TEXT.some(f => q[f]) || q.fuel.length || q.gear);
   const show = has && qKey(q) !== qKey(state.q);
   $('last').hidden = !show;
-  if (show) $('last').innerHTML = `<span>Последно търсене: <b>${esc([titleOf(q), ...describe(q)].join(' · '))}</b></span><button type="button" class="btn small ghost" id="last-go">Възстанови</button>`;
+  if (show) $('last').innerHTML = `<span>${esc(t('last'))} <b>${esc([titleOf(q), ...describe(q)].join(' · '))}</b></span><button type="button" class="btn small ghost" id="last-go">${esc(t('restore'))}</button>`;
 }
 $('last').addEventListener('click', e => { if (e.target.id === 'last-go') { state.q = normQ(state.lastQ); state.ctys = [...(state.lastC || ALL)]; fillForm(); changed(); } });
 
@@ -245,15 +247,15 @@ function build() { const q = { ...state.q, fuel: siteFuels(state.q.fuel), isVari
 
 function describe(q) {
   const out = [];
-  if (q.yFrom || q.yTo) out.push(q.yFrom && q.yTo ? `${q.yFrom}–${q.yTo} г.` : q.yFrom ? `от ${q.yFrom} г.` : `до ${q.yTo} г.`);
-  if (q.pFrom || q.pTo) out.push(q.pFrom && q.pTo ? `${nf.format(q.pFrom)}–${nf.format(q.pTo)} €` : q.pFrom ? `от ${nf.format(q.pFrom)} €` : `до ${nf.format(q.pTo)} €`);
-  if (q.hpFrom || q.hpTo) out.push(q.hpFrom && q.hpTo ? `${q.hpFrom}–${q.hpTo} к.с.` : q.hpFrom ? `от ${q.hpFrom} к.с.` : `до ${q.hpTo} к.с.`);
-  if (q.kmTo) out.push(`до ${nf.format(q.kmTo)} км`);
-  if (q.fuel.length) out.push(q.fuel.map(f => FUEL[f]).join(' + '));
-  if (q.gear) out.push(GEAR[q.gear]);
+  if (q.yFrom || q.yTo) out.push(q.yFrom && q.yTo ? t('yBoth', { a: q.yFrom, b: q.yTo }) : q.yFrom ? t('yFromD', { x: q.yFrom }) : t('yToD', { x: q.yTo }));
+  if (q.pFrom || q.pTo) out.push(q.pFrom && q.pTo ? `${nf.format(q.pFrom)}–${nf.format(q.pTo)} €` : q.pFrom ? t('from', { x: nf.format(q.pFrom) + ' €' }) : t('to', { x: nf.format(q.pTo) + ' €' }));
+  if (q.hpFrom || q.hpTo) out.push(q.hpFrom && q.hpTo ? `${q.hpFrom}–${q.hpTo} ${t('hp')}` : q.hpFrom ? t('from', { x: q.hpFrom + ' ' + t('hp') }) : t('to', { x: q.hpTo + ' ' + t('hp') }));
+  if (q.kmTo) out.push(t('to', { x: nf.format(q.kmTo) + ' ' + t('km') }));
+  if (q.fuel.length) out.push(q.fuel.map(f => fl(f)).join(' + '));
+  if (q.gear) out.push(gearName(q.gear));
   return out;
 }
-const titleOf = q => [q.make, q.model].filter(Boolean).join(' ') || 'Всички марки';
+const titleOf = q => [q.make, q.model].filter(Boolean).join(' ') || t('allMakes');
 const initials = n => (n.match(/[A-Z]/g) || [n[0].toUpperCase()]).slice(0, 2).join('');
 const hue = n => [...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 const ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>';
@@ -266,21 +268,21 @@ function drawResults() {
   const seen = visited();
   const groups = ORDER.filter(c => state.ctys.includes(c)).map(c => [c, current.filter(s => s.c === c)]);
   $('r-title').textContent = titleOf(state.q);
-  $('r-tags').innerHTML = [...describe(state.q), `${nC(state.ctys)} държави`].map(t => `<span class="tag">${esc(t)}</span>`).join('');
-  $('jump').innerHTML = groups.map(([c, s]) => `<a href="javascript:void 0" data-j="${c}" class="${s.every(x => seen.includes(x.id)) ? 'all-done' : ''}">${flag(c)}${esc(COUNTRIES[c])}</a>`).join('');
+  $('r-tags').innerHTML = [...describe(state.q), t('nCty', { n: nC(state.ctys) })].map(x => `<span class="tag">${esc(x)}</span>`).join('');
+  $('jump').innerHTML = groups.map(([c, s]) => `<a href="javascript:void 0" data-j="${c}" class="${s.every(x => seen.includes(x.id)) ? 'all-done' : ''}">${flag(c)}${esc(ctyName(c))}</a>`).join('');
   $('groups').innerHTML = groups.length ? groups.map(([c, sites]) => `
-    <div class="grp" id="grp-${c}"><h3>${flag(c)}${esc(COUNTRIES[c])} <small>${sites.length} ${sites.length === 1 ? 'сайт' : 'сайта'}</small></h3>
+    <div class="grp" id="grp-${c}"><h3>${flag(c)}${esc(ctyName(c))} <small>${esc(t('nSites', { n: sites.length }))}</small></h3>
     <div class="sites">${sites.map(s => `
       <div class="site ${TIER[s.tier]}" data-site="${s.id}">
-        <span class="badge">✓ Отворен</span>
+        <span class="badge">${esc(t('opened'))}</span>
         <div class="mono" style="--h:${hue(s.n.split(/[ .]/)[0])}">${esc(initials(s.n))}</div>
         <div><h4>${esc(s.n)}</h4>
-          <div class="meter" title="${s.tier === 'full' ? 'Пълни филтри' : s.tier === 'part' ? 'Част от филтрите' : 'Търсене през Google'}"><i></i><i></i><i></i></div>
-          <p class="got">${s.via ? 'През Google · ' : ''}${s.got.length ? esc(s.got.join(', ')) : 'общо търсене'}${s.cur && s.cur !== 'EUR' ? ` · цена в ${s.cur}` : ''}</p>${s.note ? `<p class="miss">${esc(s.note)}</p>` : state.q.model && !s.got.some(g => /модел/.test(g)) ? `<p class="miss">Моделът не се пренася: изберете „${esc(state.q.model)}“ в сайта</p>` : ''}${(state.q.hpFrom || state.q.hpTo) && !s.via && !s.got.includes('мощност') ? '<p class="miss">Мощността не се пренася — задайте я в сайта</p>' : ''}</div>
-        <div class="row"><a class="btn go" href="${esc(s.url)}" data-id="${s.id}">Търси${ICON_GO}</a>
-          <button type="button" class="home copy" data-url="${esc(s.url)}" aria-label="Копирай линка към ${esc(s.n)}" title="Копирай линка">${ICON_COPY}</button></div>
+          <div class="meter" title="${esc(t(s.tier === 'full' ? 'lgFull' : s.tier === 'part' ? 'lgPart' : 'lgWeb'))}"><i></i><i></i><i></i></div>
+          <p class="got">${s.via ? esc(t('viaGoogle')) + ' · ' : ''}${esc(s.got.length ? s.got.map(tGot).join(', ') : t('general'))}${s.cur && s.cur !== 'EUR' ? ` · ${esc(t('priceIn', { c: s.cur }))}` : ''}</p>${s.note ? `<p class="miss">${esc(tNote(s.note))}</p>` : state.q.model && !s.got.some(g => /модел/.test(g)) ? `<p class="miss">${esc(t('noteModel', { m: state.q.model }))}</p>` : ''}${(state.q.hpFrom || state.q.hpTo) && !s.via && !s.got.includes('мощност') ? `<p class="miss">${esc(t('noteHp'))}</p>` : ''}</div>
+        <div class="row"><a class="btn go" href="${esc(s.url)}" data-id="${s.id}">${esc(t('go'))}${ICON_GO}</a>
+          <button type="button" class="home copy" data-url="${esc(s.url)}" aria-label="${esc(t('copyAria', { n: s.n }))}" title="${esc(t('copyTitle'))}">${ICON_COPY}</button></div>
       </div>`).join('')}</div></div>`).join('')
-    : `<div class="panel empty"><b>Няма избрани държави</b>Върнете се във „Филтри“ и изберете поне една.</div>`;
+    : `<div class="panel empty"><b>${esc(t('noCtyT'))}</b>${esc(t('noCtyB'))}</div>`;
   drawProgress();
 }
 $('jump').addEventListener('click', e => { const a = e.target.closest('[data-j]'); if (a) { e.preventDefault(); $('grp-' + a.dataset.j).scrollIntoView({ behavior: 'smooth' }); } });
@@ -291,8 +293,8 @@ function drawProgress() {
   $('ring').style.strokeDasharray = `${total ? done / total * 100 : 0} 100`;
   $('res-n').textContent = total - done || '';
   const next = current.find(s => !seen.includes(s.id)), a = $('r-next');
-  if (next) { a.href = next.url; a.dataset.id = next.id; a.innerHTML = `Отвори следващия: ${esc(next.n)}${ICON_GO}`; a.removeAttribute('aria-disabled'); }
-  else { a.removeAttribute('href'); a.dataset.id = ''; a.textContent = total ? 'Всички сайтове са проверени' : 'Няма сайтове'; a.setAttribute('aria-disabled', 'true'); }
+  if (next) { a.href = next.url; a.dataset.id = next.id; a.innerHTML = `${esc(t('openNextN', { n: next.n }))}${ICON_GO}`; a.removeAttribute('aria-disabled'); }
+  else { a.removeAttribute('href'); a.dataset.id = ''; a.textContent = t(total ? 'allChecked' : 'noSites'); a.setAttribute('aria-disabled', 'true'); }
   document.querySelectorAll('.site').forEach(el => el.classList.toggle('done', seen.includes(el.dataset.site)));
 }
 function markSeen(id) {
@@ -309,15 +311,15 @@ function markSeen(id) {
 document.addEventListener('click', async e => {
   const c = e.target.closest('button.copy');
   if (c) {
-    try { await navigator.clipboard.writeText(c.dataset.url); toast('Линкът е копиран — поставете го в нов раздел'); }
-    catch { toast('Копирането не е разрешено от браузъра'); }
+    try { await navigator.clipboard.writeText(c.dataset.url); toast(t('copied')); }
+    catch { toast(t('copyFail')); }
     return;
   }
   const a = e.target.closest('a.go, #r-next'); if (!a) return;
   if (self === top) { a.target = '_blank'; a.rel = 'noopener'; } else a.target = '_top';
   markSeen(a.dataset.id);
 });
-$('r-reset').onclick = () => { delete state.visited[qKey(state.q)]; store(); drawProgress(); toast('Отметките са нулирани'); };
+$('r-reset').onclick = () => { delete state.visited[qKey(state.q)]; store(); drawProgress(); toast(t('marksReset')); };
 $('edit').onclick = () => { location.hash = 'search'; };
 
 // ---------- Запазени ----------
@@ -329,40 +331,40 @@ $('sheet-x').onclick = () => { $('sheet').hidden = true; };
 $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').hidden = true; });
 $('sheet-f').addEventListener('submit', e => {
   e.preventDefault();
-  state.saved.unshift({ id: Date.now().toString(36), name: $('sheet-name').value.trim() || 'Търсене', q: normQ(JSON.parse(JSON.stringify(state.q))), ctys: [...state.ctys], created: Date.now(), last: 0 });
-  store(); $('sheet').hidden = true; drawSaved(); toast('Търсенето е запазено', 'Виж', () => { location.hash = 'saved'; });
+  state.saved.unshift({ id: Date.now().toString(36), name: $('sheet-name').value.trim() || t('search'), q: normQ(JSON.parse(JSON.stringify(state.q))), ctys: [...state.ctys], created: Date.now(), last: 0 });
+  store(); $('sheet').hidden = true; drawSaved(); toast(t('savedToast'), t('view'), () => { location.hash = 'saved'; });
 });
-const ago = ts => { if (!ts) return 'Още не е проверявано'; const d = Math.floor((Date.now() - ts) / 864e5); return d < 1 ? 'Проверено днес' : d === 1 ? 'Проверено вчера' : `Проверено преди ${d} дни`; };
+const ago = ts => { if (!ts) return t('never'); const d = Math.floor((Date.now() - ts) / 864e5); return d < 1 ? t('today') : d === 1 ? t('yesterday') : t('daysAgo', { n: d }); };
 function drawSaved() {
   $('saved-n').textContent = state.saved.length || '';
   $('saved-list').innerHTML = state.saved.length ? state.saved.map(s => `
     <div class="panel saved">
       <div class="saved-h"><div class="mono" style="--h:${hue(s.name)}">${esc((s.q.make || s.name)[0].toUpperCase())}</div><h3>${esc(s.name)}</h3></div>
-      <div class="tags">${[titleOf(s.q), ...describe(s.q), `${nC(s.ctys)} държави`].map(x => `<span class="tag">${esc(x)}</span>`).join('')}</div>
+      <div class="tags">${[titleOf(s.q), ...describe(s.q), t('nCty', { n: nC(s.ctys) })].map(x => `<span class="tag">${esc(x)}</span>`).join('')}</div>
       <div class="muted">${ago(s.last)}</div>
-      <div class="cta"><button class="btn small ghost" data-del="${s.id}">Изтрий</button><button class="btn small primary" data-open="${s.id}">Отвори резултатите</button></div>
+      <div class="cta"><button class="btn small ghost" data-del="${s.id}">${esc(t('del'))}</button><button class="btn small primary" data-open="${s.id}">${esc(t('openRes'))}</button></div>
     </div>`).join('')
-    : `<div class="panel empty"><b>Още няма запазени търсения</b>В „Резултати“ натиснете „Запази търсенето“.</div>`;
+    : `<div class="panel empty"><b>${esc(t('noSavedT'))}</b>${esc(t('noSavedB'))}</div>`;
 }
 $('saved-list').addEventListener('click', e => {
   const o = e.target.dataset.open, d = e.target.dataset.del;
   if (o) { const s = state.saved.find(x => x.id === o); state.q = normQ(JSON.parse(JSON.stringify(s.q))); state.ctys = [...s.ctys]; fillForm(); changed(); location.hash = 'results'; }
   if (d) { const i = state.saved.findIndex(x => x.id === d), it = state.saved[i]; state.saved.splice(i, 1); store(); drawSaved();
-    toast('Търсенето е изтрито', 'Отмени', () => { state.saved.splice(i, 0, it); store(); drawSaved(); }); }
+    toast(t('deleted'), t('undo'), () => { state.saved.splice(i, 0, it); store(); drawSaved(); }); }
 });
 
 // ---------- Известия ----------
 function drawAlerts() {
   const list = current.filter(s => s.alert);
   $('alert-list').innerHTML = list.length ? list.map(s => `
-    <div class="al">${flag(s.c)}<div><b>${esc(s.n)}</b><span class="muted">Бутон в сайта: „${esc(s.alert)}“</span></div>
-    <a class="btn small go" href="${esc(s.url)}" data-id="${s.id}">Отвори</a></div>`).join('')
-    : `<div class="panel empty"><b>Няма сайтове</b>Изберете държави във „Филтри“.</div>`;
+    <div class="al">${flag(s.c)}<div><b>${esc(s.n)}</b><span class="muted">${esc(t('siteBtn', { x: s.alert }))}</span></div>
+    <a class="btn small go" href="${esc(s.url)}" data-id="${s.id}">${esc(t('open'))}</a></div>`).join('')
+    : `<div class="panel empty"><b>${esc(t('noSites'))}</b>${esc(t('noSitesB'))}</div>`;
 }
 let swReg = null;
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
 function drawRemind() {
-  $('rem-state').textContent = state.remind ? 'Включено: веднъж дневно' : 'Изключено';
+  $('rem-state').textContent = t(state.remind ? 'remOn' : 'remOff');
   $('rem-btn').setAttribute('aria-checked', state.remind);
 }
 $('rem-btn').onclick = async () => {
@@ -374,10 +376,10 @@ $('rem-btn').onclick = async () => {
     }
   } catch {}
   state.remind = true; store(); drawRemind();
-  toast(bg ? 'Ще получавате известие веднъж дневно' : 'Ще ви напомням при отваряне на приложението');
+  toast(t(bg ? 'dailyOn' : 'remindOpen'));
 };
 if (state.remind && state.saved.length && Date.now() - (state.lastSeen || 0) > 864e5)
-  setTimeout(() => toast('Време е да проверите запазените търсения', 'Покажи', () => { location.hash = 'saved'; }), 900);
+  setTimeout(() => toast(t('timeCheck'), t('showBtn'), () => { location.hash = 'saved'; }), 900);
 state.lastSeen = Date.now(); store();
 
 // ---------- Навигация ----------
@@ -403,14 +405,29 @@ function toast(msg, act, fn) {
   el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), act ? 5000 : 2400);
 }
 
-addEventListener('claude:export', e => e.detail?.setRows?.('#groups', build().map(s => ({ 'Държава': COUNTRIES[s.c], 'Сайт': s.n, 'Филтри': s.got.join(', '), 'Линк': s.url }))));
+addEventListener('claude:export', e => e.detail?.setRows?.('#groups', build().map(s => ({ 'Държава': ctyName(s.c), 'Сайт': s.n, 'Филтри': s.got.join(', '), 'Линк': s.url }))));
+
+// ---------- Език ----------
+function applyLang() {
+  document.documentElement.lang = LANG; document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.querySelectorAll('.combo').forEach(h => { h.querySelector('label').textContent = t(h.dataset.l);
+    const [bx, bt] = h.querySelectorAll('.tog'); bx.setAttribute('aria-label', t('clear')); bt.setAttribute('aria-label', t('showAll')); });
+  sortOrder(); drawFuelBtns(); fillForm(); changed(); drawSaved(); drawRemind(); route();
+  $('st-models').textContent = nf.format(Object.values(CATALOG).reduce((a, b) => a + b.length, 0));
+}
+$('lang').innerHTML = LANGS.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('');
+$('lang').value = LANG;
+$('lang').addEventListener('change', e => { setLang(e.target.value); applyLang(); });
 
 // ---------- Старт ----------
 function start(d) {
   if (d && d.q) state = { ...state, ...d, q: normQ(d.q) };
   $('st-sites').textContent = SITES.length;
   $('st-models').textContent = nf.format(Object.values(CATALOG).reduce((a, b) => a + b.length, 0));
-  fillForm(); changed(); drawSaved(); drawRemind(); route();
+  applyLang();
 }
 window.claude?.hot?.snapshot?.(() => state);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

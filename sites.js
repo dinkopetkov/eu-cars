@@ -257,7 +257,7 @@ const web = dom => q => {
 // c: държава, n: име, home: начална страница, b: строител, tier, alert: как се казва
 // функцията за известия в сайта (ако има такава), cur: валута на ценовия филтър
 const SITES = [
-  { c: 'EU', n: 'AutoScout24 Европа', home: 'https://www.autoscout24.com', tier: 'full', alert: 'Save search', b: as24('autoscout24.com', 'D,A,B,E,F,I,L,NL') },
+  { c: 'EU', n: 'AutoScout24 Europe', home: 'https://www.autoscout24.com', tier: 'full', alert: 'Save search', b: as24('autoscout24.com', 'D,A,B,E,F,I,L,NL') },
   { c: 'EU', n: 'AutoUncle', home: 'https://www.autouncle.de', tier: 'web', alert: 'Suchagent', b: web('autouncle.de') },
   { c: 'EU', n: 'Autohero', home: 'https://www.autohero.com', tier: 'web', b: web('autohero.com') },
 

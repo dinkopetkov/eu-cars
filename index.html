@@ -17,14 +17,15 @@
 <body data-view="search">
 <header class="hero">
   <div class="hero-in">
-    <div class="brand"><img src="icons/icon.svg" alt=""><span>Автотърсач</span></div>
+    <div class="topbar"><div class="brand"><img src="icons/icon.svg" alt=""><span data-i18n="brand">Автотърсач</span></div>
+      <label class="langsel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><select id="lang" data-i18n-aria="lang" aria-label="Език"></select></label></div>
     <div class="hero-grid">
       <div class="hero-txt">
-        <h1>Всички обяви за коли в Европа. Едно търсене.</h1>
+        <h1 data-i18n="hero">Всички обяви за коли в Европа. Едно търсене.</h1>
         <div class="stats">
-          <div><b id="st-sites">69</b><span>сайта</span></div>
-          <div><b>28</b><span>държави</span></div>
-          <div><b id="st-models">1200+</b><span>модела</span></div>
+          <div><b id="st-sites">69</b><span data-i18n="stSites">сайта</span></div>
+          <div><b>28</b><span data-i18n="stCty">държави</span></div>
+          <div><b id="st-models">1200+</b><span data-i18n="stModels">модела</span></div>
         </div>
       </div>
       <svg class="car" viewBox="0 0 560 250" aria-hidden="true">
@@ -75,42 +76,42 @@
     <form id="f" class="panel" autocomplete="off">
       <div class="last" id="last" hidden></div>
       <div class="fgrid">
-        <div class="combo wide2" data-field="make" data-label="Марка"></div>
-        <div class="combo wide2" data-field="model" data-label="Модел"></div>
-        <div class="combo" data-field="yFrom" data-label="Година от"></div>
-        <div class="combo" data-field="yTo" data-label="Година до"></div>
-        <div class="combo" data-field="pFrom" data-label="Цена от, €"></div>
-        <div class="combo" data-field="pTo" data-label="Цена до, €"></div>
-        <div class="combo" data-field="hpFrom" data-label="к.с. от"></div>
-        <div class="combo" data-field="hpTo" data-label="к.с. до"></div>
-        <div class="combo wide2" data-field="kmTo" data-label="Пробег до, км"></div>
-        <div class="fld wide4"><span class="lbl">Скоростна кутия</span>
-          <div class="seg" id="gear" role="radiogroup" aria-label="Скоростна кутия">
-            <button type="button" role="radio" data-v="">Всякаква</button><button type="button" role="radio" data-v="manual">Ръчна</button><button type="button" role="radio" data-v="auto">Автоматична</button>
+        <div class="combo wide2" data-field="make" data-l="make"></div>
+        <div class="combo wide2" data-field="model" data-l="model"></div>
+        <div class="combo" data-field="yFrom" data-l="yFrom"></div>
+        <div class="combo" data-field="yTo" data-l="yTo"></div>
+        <div class="combo" data-field="pFrom" data-l="pFrom"></div>
+        <div class="combo" data-field="pTo" data-l="pTo"></div>
+        <div class="combo" data-field="hpFrom" data-l="hpFrom"></div>
+        <div class="combo" data-field="hpTo" data-l="hpTo"></div>
+        <div class="combo wide2" data-field="kmTo" data-l="kmTo"></div>
+        <div class="fld wide4"><span class="lbl" data-i18n="gearbox">Скоростна кутия</span>
+          <div class="seg" id="gear" role="radiogroup" data-i18n-aria="gearbox" aria-label="Скоростна кутия">
+            <button type="button" role="radio" data-v="" data-i18n="gAny">Всякаква</button><button type="button" role="radio" data-v="manual" data-i18n="gManual">Ръчна</button><button type="button" role="radio" data-v="auto" data-i18n="gAuto">Автоматична</button>
           </div>
         </div>
-        <div class="fld wide4"><span class="lbl">Гориво и задвижване</span>
+        <div class="fld wide4"><span class="lbl" data-i18n="fuelLbl">Гориво и задвижване</span>
           <div class="fuels" id="fuel"></div>
           <p class="fhint" id="fuel-hint"></p>
           <div class="warn" id="fuel-warn" role="alert" hidden></div>
         </div>
-        <div class="fld wide4"><span class="lbl">Държави</span>
+        <div class="fld wide4"><span class="lbl" data-i18n="ctyLbl">Държави</span>
           <div class="ms" id="ms">
             <button type="button" class="ms-btn" id="ms-btn" aria-haspopup="listbox" aria-expanded="false"><span class="ms-flags" id="ms-flags"></span><span id="ms-label">Всички</span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
             <div class="pop ms-pop" id="ms-pop" hidden>
-              <div class="ms-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="ms-q" placeholder="Търси държава…" aria-label="Търси държава"></div>
-              <div class="ms-tools"><button type="button" id="ms-all">Избери всички</button><button type="button" id="ms-none">Изчисти</button></div>
+              <div class="ms-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="ms-q" placeholder="Търси държава…" data-i18n-ph="ctySearch" data-i18n-aria="ctySearch" aria-label="Търси държава"></div>
+              <div class="ms-tools"><button type="button" id="ms-all" data-i18n="selAll">Избери всички</button><button type="button" id="ms-none" data-i18n="clear">Изчисти</button></div>
               <div class="ms-list" id="ms-list" role="listbox" aria-multiselectable="true"></div>
-              <button type="button" class="btn primary ms-done" id="ms-done">Готово</button>
+              <button type="button" class="btn primary ms-done" id="ms-done" data-i18n="done">Готово</button>
             </div>
           </div>
         </div>
       </div>
       <div class="cta">
-        <button type="button" class="btn ghost" id="clear">Изчисти</button>
-        <button type="submit" class="btn primary" id="go">Покажи <span id="go-n">69</span> сайта<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button type="button" class="btn ghost" id="clear" data-i18n="clear">Изчисти</button>
+        <button type="submit" class="btn primary" id="go"><span id="go-t">Покажи 69 сайта</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
-      <p class="hint">Цените са в евро. При сайтове в злоти, крони, форинти, леи или франкове се превръщат по приблизителен курс.</p>
+      <p class="hint" data-i18n="hint">Цените са в евро. При сайтове в злоти, крони, форинти, леи или франкове се превръщат по приблизителен курс.</p>
     </form>
   </section>
 
@@ -119,58 +120,59 @@
     <div class="panel sum">
       <div class="ring-w">
         <svg class="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><circle id="ring" cx="60" cy="60" r="50" pathLength="100"/></svg>
-        <div class="ring-n"><b id="r-done">0</b><span>от <i id="r-total">0</i></span></div>
+        <div class="ring-n"><b id="r-done">0</b><span><span data-i18n="of">от</span> <i id="r-total">0</i></span></div>
       </div>
       <div class="sum-txt">
-        <h2 id="r-title">Търсене</h2>
+        <h2 id="r-title" data-i18n="search">Търсене</h2>
         <div class="tags" id="r-tags"></div>
-        <a class="btn primary next" id="r-next">Отвори следващия</a>
-        <div class="sum-act"><button class="btn small ghost" id="save" type="button">Запази търсенето</button><button class="btn small ghost" id="edit" type="button">Промени</button><button class="btn small ghost" id="r-reset" type="button">Нулирай отметките</button></div>
+        <a class="btn primary next" id="r-next" data-i18n="openNext">Отвори следващия</a>
+        <div class="sum-act"><button class="btn small ghost" id="save" type="button" data-i18n="saveSearch">Запази търсенето</button><button class="btn small ghost" id="edit" type="button" data-i18n="edit">Промени</button><button class="btn small ghost" id="r-reset" type="button" data-i18n="resetMarks">Нулирай отметките</button></div>
       </div>
     </div>
     <div class="jump scroll" id="jump"></div>
-    <div class="legend"><span class="q q3">Пълни филтри</span><span class="q q2">Част от филтрите</span><span class="q q1">Търсене през Google</span></div>
+    <div class="legend"><span class="q q3" data-i18n="lgFull">Пълни филтри</span><span class="q q2" data-i18n="lgPart">Част от филтрите</span><span class="q q1" data-i18n="lgWeb">Търсене през Google</span></div>
     <div id="groups"></div>
-    <p class="credit">Каталог на марките и моделите: @meterapp/vehicle-db (CC BY 4.0), по данни на EEA, RDW и DfT/DVLA.</p>
+    <p class="credit" data-i18n="credit">Каталог на марките и моделите: @meterapp/vehicle-db (CC BY 4.0), по данни на EEA, RDW и DfT/DVLA.</p>
   </section>
 
   <!-- ЗАПАЗЕНИ -->
   <section id="v-saved" class="view" hidden>
-    <h2 class="vh">Запазени търсения</h2>
+    <h2 class="vh" data-i18n="savedTitle">Запазени търсения</h2>
     <div id="saved-list"></div>
   </section>
 
   <!-- ИЗВЕСТИЯ -->
   <section id="v-alerts" class="view" hidden>
-    <h2 class="vh">Известия за нови обяви</h2>
+    <h2 class="vh" data-i18n="alertsTitle">Известия за нови обяви</h2>
     <div class="panel">
-      <p class="lead">Без сървър приложението не може само да следи сайтовете, затова използва известията на самите сайтове. Отворете сайта от списъка, влезте в профила си и натиснете посочения бутон. Сайтът ще ви праща имейл или push известие при нова обява.</p>
+      <p class="lead" data-i18n="alertsLead">Без сървър приложението не може само да следи сайтовете, затова използва известията на самите сайтове. Отворете сайта от списъка, влезте в профила си и натиснете посочения бутон. Сайтът ще ви праща имейл или push известие при нова обява.</p>
       <div class="remind">
-        <div><b>Дневно напомняне</b><div class="muted" id="rem-state">Изключено</div></div>
-        <button class="switch" id="rem-btn" type="button" role="switch" aria-checked="false" aria-label="Дневно напомняне"><i></i></button>
+        <div><b data-i18n="remind">Дневно напомняне</b><div class="muted" id="rem-state">Изключено</div></div>
+        <button class="switch" id="rem-btn" type="button" role="switch" aria-checked="false" data-i18n-aria="remind" aria-label="Дневно напомняне"><i></i></button>
       </div>
     </div>
-    <h3 class="sub">Сайтове с известия за текущото търсене</h3>
+    <h3 class="sub" data-i18n="alertsSub">Сайтове с известия за текущото търсене</h3>
     <div id="alert-list"></div>
   </section>
 </main>
 
-<nav class="tabs" aria-label="Раздели">
-  <a href="#search" data-v="search"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Филтри</a>
-  <a href="#results" data-v="results"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Резултати<span class="dot" id="res-n"></span></a>
-  <a href="#saved" data-v="saved"><svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg>Запазени<span class="dot" id="saved-n"></span></a>
-  <a href="#alerts" data-v="alerts"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>Известия</a>
+<nav class="tabs" data-i18n-aria="nav" aria-label="Раздели">
+  <a href="#search" data-v="search"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span data-i18n="tFilters">Филтри</span></a>
+  <a href="#results" data-v="results"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span data-i18n="tResults">Резултати</span><span class="dot" id="res-n"></span></a>
+  <a href="#saved" data-v="saved"><svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg><span data-i18n="tSaved">Запазени</span><span class="dot" id="saved-n"></span></a>
+  <a href="#alerts" data-v="alerts"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span data-i18n="tAlerts">Известия</span></a>
 </nav>
 
 <div class="sheet" id="sheet" hidden>
   <form class="panel" id="sheet-f">
-    <h3>Име на търсенето</h3>
-    <input id="sheet-name" class="inp" maxlength="60" placeholder="напр. Голф до 15 000 €">
-    <div class="cta"><button class="btn ghost" type="button" id="sheet-x">Отказ</button><button class="btn primary" type="submit">Запази</button></div>
+    <h3 data-i18n="sheetTitle">Име на търсенето</h3>
+    <input id="sheet-name" class="inp" maxlength="60" data-i18n-ph="sheetPh" placeholder="напр. Golf до 15 000 €">
+    <div class="cta"><button class="btn ghost" type="button" id="sheet-x" data-i18n="cancel">Отказ</button><button class="btn primary" type="submit" data-i18n="save">Запази</button></div>
   </form>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="i18n.js"></script>
 <script src="catalog.js"></script>
 <script src="variants.js"></script>
 <script src="olxmodels.js"></script>
