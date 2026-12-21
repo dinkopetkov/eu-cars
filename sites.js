@@ -16,13 +16,6 @@ const COUNTRIES = {
 // Приблизителни курсове спрямо евро – само за превръщане на ценовия филтър.
 const RATES = { EUR: 1, CHF: 0.94, PLN: 4.25, CZK: 24.5, HUF: 395, RON: 5.05, SEK: 11.2, DKK: 7.46 };
 
-// Номерата на марките в mobile.de (параметър ms).
-const MOBILE_DE = {
-  'audi': 1900, 'bmw': 3500, 'citroen': 5900, 'dacia': 6600, 'fiat': 8800, 'ford': 9000,
-  'hyundai': 11600, 'kia': 13200, 'mazda': 16800, 'mercedes-benz': 17200, 'nissan': 18700,
-  'opel': 19000, 'peugeot': 19300, 'porsche': 20100, 'renault': 20700, 'seat': 22500,
-  'skoda': 22900, 'tesla': 135, 'toyota': 24100, 'volkswagen': 25200, 'volvo': 25100
-};
 
 
 const slug = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -71,23 +64,20 @@ const as24 = (dom, cy, prefix = '') => q => {
 
 // Кодове на модели в mobile.de (ms=марка;модел). mobile.de не се отваря от нашия сървър,
 // затова кодовете се добавят ръчно от адреси, изпратени от потребителя.
-const MOBILE_DE_MODELS = {
-  toyota: { sienna: 30 },
-};
-
 const mobileDe = q => {
-  const id = MOBILE_DE[slug(q.make)];
-  if (q.make && !id) return web('mobile.de')(q);
-  const mt = MOBILE_DE_MODELS[slug(q.make)] || {}, fam = q.model ? familyOf(q.make, q.model) : '';
-  let mid = q.model ? mt[slug(q.model)] : undefined, note = '';
-  if (q.model && mid == null && fam && mt[slug(fam)] != null) { mid = mt[slug(fam)]; note = `Сайтът филтрира само по ${fam} — уточнете ${q.model} в сайта`; }
+  // Кодове от таблицата MDM (mdmodels.js): "N" = модел, "gN" = група модели (напр. 3er Reihe)
+  const L = lookup(typeof MDM !== 'undefined' && MDM, q);
+  if (q.make && !L) return web('mobile.de')(q);
+  const id = L && L.make, note = L ? L.note : '';
+  const ids = L ? L.ids.flatMap(x => String(x).split(',')) : [];
+  const ms = !id ? '' : ids.length ? ids.map(x => x[0] === 'g' ? `${id};;${x.slice(1)};` : `${id};${x};;`) : `${id};;;`;
   const F = { petrol: 'PETROL', diesel: 'DIESEL', electric: 'ELECTRICITY', hybrid: 'HYBRID', hybrid_d: 'HYBRID_DIESEL', phev: 'HYBRID', lpg: 'LPG', cng: 'CNG', hydrogen: 'HYDROGENIUM' };
   const G = { manual: 'MANUAL_GEAR', auto: 'AUTOMATIC_GEAR' };
   const r = (a, b) => (a || b) ? `${a || ''}:${b || ''}` : '';
-  const got = [id && 'марка', mid != null && 'модел', (q.yFrom || q.yTo) && 'година', (q.pFrom || q.pTo) && 'цена',
+  const got = [id && 'марка', ids.length && 'модел', (q.yFrom || q.yTo) && 'година', (q.pFrom || q.pTo) && 'цена',
     q.kmTo && 'км', q.fuel.length && 'гориво', q.gear && 'скорости'].filter(Boolean);
   return { got, note, url: url('https://suchen.mobile.de/fahrzeuge/search.html', {
-    isSearchRequest: 'true', s: 'Car', vc: 'Car', ms: id ? (mid != null ? `${id};${mid}` : `${id};;;`) : '',
+    isSearchRequest: 'true', s: 'Car', vc: 'Car', ms,
     fr: r(q.yFrom, q.yTo), p: r(q.pFrom, q.pTo), ml: q.kmTo ? `:${q.kmTo}` : '',
     ft: [...new Set(q.fuel.map(f => F[f]).filter(Boolean))], tr: G[q.gear], sb: 'doc', od: 'down' }) };
 };

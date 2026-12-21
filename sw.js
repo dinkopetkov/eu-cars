@@ -1,6 +1,6 @@
 // Service worker: офлайн работа на интерфейса и дневно напомняне.
-const CACHE = 'autotarsach-v7';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'sites.js', 'catalog.js', 'variants.js', 'olxmodels.js', 'whmodels.js', 'kamodels.js', 'olxbgmodels.js', 'gpmodels.js', 'manifest.webmanifest',
+const CACHE = 'autotarsach-v8';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'sites.js', 'catalog.js', 'variants.js', 'olxmodels.js', 'whmodels.js', 'kamodels.js', 'olxbgmodels.js', 'gpmodels.js', 'mdmodels.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
